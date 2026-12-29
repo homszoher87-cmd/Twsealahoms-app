@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="text-align:center;font-family:sans-serif">
+<h2>تحويل الأيقونة</h2>
+<img id="p" style="width:200px"><br><br>
+<button onclick="dl(192)" style="font-size:22px;padding:15px">نزّل icon-192</button><br><br>
+<button onclick="dl(512)" style="font-size:22px;padding:15px">نزّل icon-512</button>
+<script>
+let img=new Image(),loaded=0,best=null;
+['IMG-20261229-WA5709.jpg','IMG-20261229-WA2672.jpg'].forEach(s=>{
+ let i=new Image();
+ i.onload=()=>{if(!best||i.naturalWidth>best.naturalWidth)best=i;
+  if(++loaded==2){img=best;document.getElementById('p').src=img.src;}};
+ i.src=s;
+});
+function dl(n){
+ let c=document.createElement('canvas');c.width=c.height=n;
+ c.getContext('2d').drawImage(img,0,0,n,n);
+ let a=document.createElement('a');
+ a.download='icon-'+n+'.png';a.href=c.toDataURL('image/png');a.click();
+}
+</script></body></html>

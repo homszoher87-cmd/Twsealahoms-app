@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كابتن توصيلة</title>
+<meta name="theme-color" content="#111111"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{font-family:sans-serif;padding:20px;background:#111;text-align:center;color:#fff}
+input,button,select{width:100%;padding:16px;margin:8px 0;font-size:18px;border-radius:12px;border:1px solid #ccc;box-sizing:border-box}
+button{background:#ffc107;color:#111;border:0;font-weight:bold;cursor:pointer}
+.blue{background:#fff}.gray{background:#444;color:#fff}.red{background:#c62828;color:#fff}.green{background:#2e7d32;color:#fff}
+.big{padding:28px;font-size:24px}
+.card{background:#fff;color:#111;padding:15px;margin:10px 0;border-radius:12px;text-align:right;word-break:break-all}
+#map{height:320px;border-radius:12px;margin:10px 0;background:#ddd}
+#price{font-size:22px;font-weight:bold;color:#ffc107}
+h1{color:#ffc107;font-size:38px}
+label{display:block;text-align:right;margin-top:10px;font-size:20px;font-weight:bold}
+.small{color:#666;font-size:13px;margin-top:40px;cursor:pointer}
+.qr{width:240px;max-width:100%;display:block;margin:10px auto;border-radius:12px}
+</style>
+<script>
+var map=null,fromPoint=null,toPoint=null,km=0,price=0;
+var PLACES=["الإنشاءات","الحمرا","الغوطة","جورة الشياح","باب السباع","الخالدية","البياضة","باب تدمر","وادي الذهب","عكرمة","الزهراء","الأرمن","النزهة","السبيل","الحميدية","السوق المسقوف","بستان الديوان","الشماس","القصور","المحطة","كرم الشامي","كرم اللوز","جب الجندلي","دير بعلبة","الوعر","الوعر الجديد","قرطبة","ضاحية الوليد","الجامعة","الكراج الشمالي","الكراج الجنوبي","طريق الشام","الملعب البلدي","المشفى الوطني","مشفى الباسل"];
+function fillPlaces(){
+  var f=document.getElementById("fromPlace"),t=document.getElementById("toPlace");
+  f.innerHTML="<option value=''>📍 من وين؟ اختار مكانك</option>";
+  t.innerHTML="<option value=''>🏁 لوين؟ اختار وجهتك</option>";
+  for(var i=0;i<PLACES.length;i++){
+    f.innerHTML+="<option>"+PLACES[i]+"</option>";
+    t.innerHTML+="<option>"+PLACES[i]+"</option>";
+  }
+}
+function show(id){
+  var ids=["home","customer","driverChoice","loginBox","registerBox","ridesBox","adminLogin","adminBox"];
+  for(var i=0;i<ids.length;i++)document.getElementById(ids[i]).style.display="none";
+  document.getElementById(id).style.display="block";
+  if(id==="customer"){fillPlaces();setTimeout(initMap,300);}
+}
+function initMap(){
+  if(map){map.invalidateSize();return;}
+  if(typeof L==="undefined"){document.getElementById("mapHint").textContent="⚠️ الخريطة ما حمّلت، تأكد من النت";return;}
+  map=L.map("map").setView([34.7324,36.7137],13);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+  map.on("click",function(e){
+    if(!fromPoint){
+      fromPoint=e.latlng;
+      L.marker(fromPoint).addTo(map).bindPopup("📍 من وين").openPopup();
+      document.getElementById("mapHint").textContent="✅ هلق اكبس لوين رايح";
+    }else if(!toPoint){
+      toPoint=e.latlng;
+      L.marker(toPoint).addTo(map).bindPopup("🏁 لوين").openPopup();
+      L.polyline([fromPoint,toPoint],{color:"#ffc107",weight:5}).addTo(map);
+      km=map.distance(fromPoint,toPoint)/1000*1.3;
+      price=Math.round(km*200/50)*50;
+      document.getElementById("price").textContent="المسافة "+km.toFixed(1)+" كم | السعر: "+price+" ليرة جديدة";
+    }
+  });
+}
+</script>
+</head>
+<body>
+
+<div id="home">
+<h1>🚕 كابتن توصيلة</h1>
+<p>مشوارك علينا، وين ما كنت بحمص</p>
+<button id="installBtn" class="green">📲 نزّل التطبيق ع تلفونك</button>
+<button class="big" onclick="show('customer')">🙋 أنا زبون<br>بدي سيارة</button>
+<button class="big blue" onclick="show('driverChoice')">🧑‍✈️ أنا سائق</button>
+<p class="small" onclick="show('adminLogin')">الإدارة</p>
+</div>
+
+<div id="customer" style="display:none">
+<h2>🙋 اطلب سيارة</h2>
+<input id="name" placeholder="اسمك">
+<input id="phone" placeholder="رقم هاتفك" type="tel">
+<label>📍 من وين؟</label>
+<select id="fromPlace"></select>
+<label>🏁 لوين؟</label>
+<select id="toPlace"></select>
+<p id="mapHint">📍 اكبس الخريطة: أول كبسة من وين، تاني كبسة لوين</p>
+<div id="map"></div><p id="price"></p>
+  <label>💳 طريقة الدفع؟</label>
+<select id="payMethod" onchange="document.getElementById('payHint').textContent=this.value.includes('شام')?'📱 حوّل على حساب شام كاش الشركة: bff7839a1ada948d72e5c104f99705d2':''"><option value="كاش">💵 كاش للسائق</option><option value="شام كاش">📱 شام كاش للشركة</option></select>
+<p id="payHint"></p>
+  <button class="blue" onclick="myLocation()">📍 موقعي الحالي</button>
+<button class="gray" onclick="resetMap()">🔄 مسح النقط وإعادة التحديد</button>
+<script>
+function resetMap(){fromPoint=null;toPoint=null;km=0;price=0;if(map)map.eachLayer(function(l){if(!(l instanceof L.TileLayer))map.removeLayer(l);});document.getElementById("price").textContent="";document.getElementById("mapHint").textContent="📍 اكبس الخريطة: أول كبسة من وين، تاني كبسة لوين";}
+function myLocation(){if(!navigator.geolocation){alert("موبايلك ما بيدعم الموقع");return;}document.getElementById("mapHint").textContent="⏳ عم نجيب موقعك...";navigator.geolocation.getCurrentPosition(function(p){resetMap();fromPoint={lat:p.coords.latitude,lng:p.coords.longitude};map.setView(fromPoint,15);L.marker(fromPoint).addTo(map).bindPopup("📍 موقعك").openPopup();document.getElementById("mapHint").textContent="✅ هلق اكبس لوين رايح";},function(){document.getElementById("mapHint").textContent="⚠️ اسمح بالموقع من المتصفح وجرّب تاني";});}
+</script>
+<button id="send">تقديم طلب سيارة 🚕</button>
+<div id="rideStatus"></div>
+<p id="msg"></p>
+<button class="gray" onclick="show('home')">رجوع</button>
+</div>
+
+<div id="driverChoice" style="display:none">
+<h2>🧑‍✈️ أنا سائق</h2>
+<button class="big" onclick="show('loginBox')">عندي حساب<br>دخول</button>
+<button class="big blue" onclick="show('registerBox')">إنشاء حساب جديد<br>انضم للشركة</button>
+<button class="gray" onclick="show('home')">رجوع</button>
+</div>
+
+<div id="loginBox" style="display:none">
+<h2>دخول السائق</h2>
+<input id="loginPhone" placeholder="رقم هاتفك" type="tel">
+<input id="loginPass" placeholder="كلمة السر" type="password">
+<button id="login">دخول</button>
+<p id="loginMsg"></p>
+<button class="gray" onclick="show('driverChoice')">رجوع</button>
+</div>
+
+<div id="registerBox" style="display:none">
+<h2>إنشاء حساب سائق</h2>
+<input id="dName" placeholder="اسمك الكامل">
+<input id="dPhone" placeholder="رقم هاتفك" type="tel">
+<input id="dNational" placeholder="الرقم الوطني (11 رقم)" type="tel" maxlength="11">
+<label>صورة الهوية (اختياري)</label>
+<input id="dIdPhoto" type="file" accept="image/*">
+<input id="dPlate" placeholder="رقم لوحة السيارة">
+<input id="dShamCash" placeholder="رقم حساب الشام كاش تبعك" type="tel">
+<input id="dPass" placeholder="كلمة السر" type="password">
+<button id="join" class="blue">انضم للشركة</button>
+<p id="dMsg"></p>
+<button class="gray" onclick="show('driverChoice')">رجوع</button>
+</div>
+
+<div id="ridesBox" style="display:none">
+<h3 id="welcome"></h3>
+<button id="onlineBtn" class="green">🟢 أنا متصل، عم استقبل طلبات</button>
+<h2>✅ طلباتي</h2>
+<div id="myRides">ما عندك طلبات</div>
+<h2>📋 الطلبات الجديدة</h2>
+<div id="rides">عم نحمّل...</div>
+<button class="gray" id="logout">تسجيل خروج</button>
+</div>
+
+<div id="adminLogin" style="display:none">
+<h2>🔐 الإدارة</h2>
+<input id="adminPass" placeholder="كلمة سر الإدارة" type="password">
+<button id="adminEnter">دخول الإدارة</button>
+<p id="adminMsg"></p>
+<button class="gray" onclick="show('home')">رجوع</button>
+</div>
+
+<div id="adminBox" style="display:none">
+<h2>👑 لوحة الإدارة</h2>
+<button id="notifyBtn" class="green">🔔 شغّل الإشعارات</button>
+<h3>⚙️ الإعدادات</h3>
+<input id="newAdminPass" placeholder="كلمة سر إدارة جديدة">
+<input id="newShamCash" placeholder="رقم شام كاش جديد">
+<button id="saveSettings" class="green">حفظ الإعدادات</button>
+<p id="settingsMsg"></p><h3>🔔 آخر الإشعارات</h3>
+<div id="adminNotify">ما في إشعارات</div>
+<h3>💰 عمولات ناطرة موافقتك</h3>
+<div id="adminRides">عم نحمّل...</div>
+<h3>الكباتن</h3>
+<div id="adminDrivers">عم نحمّل...</div>
+<button class="gray" onclick="show('home')">خروج</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var manifest={
+  name:"كابتن توصيلة",
+  short_name:"توصيلة",
+  start_url:".",
+  display:"standalone",
+  background_color:"#111111",
+  theme_color:"#ffc107",
+  icons:[{
+    src:"data:image/svg+xml,[STRIPPED]",
+    sizes:"192x192",
+    type:"image/svg+xml"
+  }]
+};
+var mLink=document.createElement("link");
+mLink.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(manifest));
+document.head.appendChild(mLink);
+
+let installEvent=null;
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();installEvent=e;
+});
+document.getElementById("installBtn").onclick=async function(){
+  if(installEvent){
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent=null;
+  }else{
+    alert("للتنزيل: اكبس النقط ⋮ فوق بـ Chrome، وبعدها تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية 📲");
+  }
+};
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBI4ygnBL4OA4acQBylK8h5sdFng3xwA64",authDomain:"tawsela-7c8f9.firebaseapp.com",projectId:"tawsela-7c8f9",storageBucket:"tawsela-7c8f9.firebasestorage.app",messagingSenderId:"871540988974",appId:"1:871540988974:web:108f2e19f36d1df61c53bf"};
+const db=getFirestore(initializeApp(firebaseConfig));
+const $=id=>document.getElementById(id);
+const COMMISSION=0.08;
+ let COMPANY_SHAM_CASH="bff7839a1ada948d72e5c104f99705d2";
+let driver=null,online=true,lastNewCount=-1;
+let seenRides={},seenDrivers={},firstRides=true,firstDrivers=true;
+let ADMIN_PASS="Zoher1987";
+getDoc(doc(db,"settings","admin")).then(s=>{if(s.exists()){let d=s.data();if(d.pass)ADMIN_PASS=d.pass;if(d.shamCash)COMPANY_SHAM_CASH=d.shamCash;}}).catch(()=>{});
+$("saveSettings").onclick=async()=>{let p=$("newAdminPass").value.trim(),c=$("newShamCash").value.trim(),d={};if(p)d.pass=p;if(c)d.shamCash=c;if(!p&&!c){$("settingsMsg").textContent="اكتب كلمة سر أو رقم شام كاش أول";return;}await setDoc(doc(db,"settings","admin"),d,{merge:true});if(p)ADMIN_PASS=p;if(c)COMPANY_SHAM_CASH=c;$("settingsMsg").textContent="✅ انحفظت الإعدادات";};
+function beep(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.value=880;g.gain.value=0.2;
+    o.start();o.stop(ctx.currentTime+0.4);
+  }catch(e){}
+  try{navigator.vibrate([200,100,200]);}catch(e){}
+}
+function notifyAdmin(text){
+  beep();
+  const box=$("adminNotify");
+  if(box.innerHTML==="ما في إشعارات")box.innerHTML="";
+  const div=document.createElement("div");
+  div.className="card";
+  div.innerHTML="🔔 "+text+"<br><small>"+new Date().toLocaleTimeString("ar-SY")+"</small>";
+  box.prepend(div);
+  try{
+    if(Notification.permission==="granted")new Notification("كابتن توصيلة 👑",{body:text});
+  }catch(e){}
+}
+$("notifyBtn").onclick=async()=>{
+  try{
+    const p=await Notification.requestPermission();
+    $("notifyBtn").textContent=p==="granted"?"✅ الإشعارات شغالة":"⚠️ اسمح بالإشعارات من المتصفح";
+  }catch(e){$("notifyBtn").textContent="⚠️ الإشعارات ما اشتغلت هون";}
+};
+$("onlineBtn").onclick=()=>{
+  online=!online;
+  $("onlineBtn").textContent=online?"🟢 أنا متصل، عم استقبل طلبات":"🔴 أنا غير متصل، ما بدي طلبات";
+  $("onlineBtn").className=online?"green":"red";
+  if(!online)$("rides").innerHTML="إنت غير متصل";
+};
+
+$("send").onclick=async()=>{
+  $("msg").textContent="⏳ عم نبعت طلبك...";
+  try{
+    if(!$("name").value||!$("phone").value){$("msg").textContent="⚠️ حط اسمك ورقمك";return;}
+   if(!/^09\d{8}$/.test($("phone").value.trim())){$("msg").textContent="⚠️ الرقم لازم 10 أرقام ويبلش بـ 09";return;} if(!$("fromPlace").value||!$("toPlace").value){$("msg").textContent="⚠️ اختار من وين ولوين";return;}
+    if($("fromPlace").value===$("toPlace").value){$("msg").textContent="⚠️ من وين ولوين نفس المكان، غيّر واحد";return;}
+ if(!fromPoint||!toPoint){
+const g=async n=>{try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(n+" حمص سوريا"));const j=await r.json();return j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null;}catch(e){return null;}};
+fromPoint=fromPoint||await g($("fromPlace").value);
+toPoint=toPoint||await g($("toPlace").value);
+if(!fromPoint||!toPoint){fromPoint=fromPoint||{lat:34.7324,lng:36.7137};toPoint=toPoint||{lat:34.7424,lng:36.7237};}
+km=map.distance(fromPoint,toPoint)/1000||3;
+price=Math.round(km*200/50)*50;
+}  
+    const ref=await addDoc(collection(db,"rides"),{name:$("name").value,phone:$("phone").value,fromPlace:$("fromPlace").value,toPlace:$("toPlace").value,fromLat:fromPoint.lat,fromLng:fromPoint.lng,toLat:toPoint.lat,toLng:toPoint.lng,km:Number(km.toFixed(1)),price:price,status:"new",payMethod:$("payMethod").value,createdAt:serverTimestamp()});
+    $("msg").textContent="";
+    onSnapshot(doc(db,"rides",ref.id),snap=>{
+      const r=snap.data(),box=$("rideStatus");
+      if(!r){box.innerHTML="";return;}
+      if(r.status==="new"||r.status==="pendingCommission"){
+        box.innerHTML="<div class='card'>⏳ وصل طلبك، عم ندورلك على كابتن<br>📍 من: "+r.fromPlace+"<br>🏁 إلى: "+r.toPlace+"<br>💵 السعر: "+r.price+" ليرة جديدة</div>";
+        const cancel=document.createElement("button");
+        cancel.className="red";cancel.textContent="إلغاء الطلب ❌";
+        cancel.onclick=()=>updateDoc(doc(db,"rides",ref.id),{status:"cancelled"});
+        box.appendChild(cancel);
+      }else if(r.status==="accepted"){
+        box.innerHTML="<div class='card'>✅ الكابتن جاييك<br>🧑‍✈️ "+r.driverName+"<br>🚗 لوحة: "+(r.driverPlate||"-")+"<br>📞 <a href='tel:"+r.driverPhone+"'>"+r.driverPhone+"</a><br>📍 من: "+r.fromPlace+"<br>🏁 إلى: "+r.toPlace+"<br>💵 السعر: "+r.price+" ليرة جديدة</div>";
+    if(r.arrived)box.innerHTML="<div class='card'>📍 <b>الكابتن وصل، انزل لعندو</b><br>🧑‍✈️ "+r.driverName+"<br>🚗 لوحة: "+(r.driverPlate||"-")+"<br>📞 <a href='tel:"+r.driverPhone+"'>"+r.driverPhone+"</a></div>";  }else if(r.status==="done"){
+        box.innerHTML="<div class='card'>🏁 تم المشوار، الحمدلله عالسلامة</div>";
+      }else if(r.status==="cancelled"){
+        box.innerHTML="<div class='card'>❌ انلغى الطلب</div>";
+      }
+    });
+  }catch(e){$("msg").textContent="❌ صار غلط: "+e.message;}
+};
+
+$("join").onclick=async()=>{
+  $("dMsg").textContent="⏳ عم نبعت طلب الانضمام...";
+  try{
+    const phone=$("dPhone").value.trim();
+    const national=$("dNational").value.trim();
+    if(!$("dName").value||!phone||!$("dPlate").value||!$("dShamCash").value||!$("dPass").value||!$("dIdPhoto").files[0]){$("dMsg").textContent="⚠️ عبّي كل الخانات";return;}
+    if(!/^[0-9]{11}$/.test(national)){$("dMsg").textContent="⚠️ الرقم الوطني لازم 11 رقم";return;}
+    const ref=doc(db,"drivers",phone);
+    if((await getDoc(ref)).exists()){$("dMsg").textContent="⚠️ عندك حساب، ارجع واكبس عندي حساب";return;}
+    const photo=$("dIdPhoto").files[0];
+   const bmp=await createImageBitmap(photo);const c=document.createElement("canvas");const s=Math.min(1,900/bmp.width);c.width=bmp.width*s;c.height=bmp.height*s;c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);const idPhoto=c.toDataURL("image/jpeg",0.7);
+    await setDoc(ref,{name:$("dName").value,phone:phone,nationalId:national,idPhoto:idPhoto,plate:$("dPlate").value,shamCash:$("dShamCash").value.trim(),pass:$("dPass").value,status:"pending",createdAt:serverTimestamp()});
+    $("dMsg").textContent="✅ وصل طلب انضمامك! منراجعو ومنخبرك";
+  }catch(e){$("dMsg").textContent="❌ صار غلط: "+e.message;}
+};
+
+async function doLogin(){
+  $("loginMsg").textContent="⏳ عم ندخّلك...";
+  try{
+    const phone=$("loginPhone").value.trim();
+    if(!phone||!$("loginPass").value){$("loginMsg").textContent="⚠️ حط رقمك وكلمة سرك";return;}
+    const snap=await getDoc(doc(db,"drivers",phone));
+    if(!snap.exists()){$("loginMsg").textContent="❌ ما عندك حساب، اعمل إنشاء حساب جديد";return;}
+    if(snap.data().pass!==$("loginPass").value){$("loginMsg").textContent="❌ كلمة السر غلط";return;}
+    if(snap.data().status!=="approved"){$("loginMsg").textContent="⏳ طلبك لسه قيد المراجعة";return;}
+    try{localStorage.setItem("driverPhone",phone);localStorage.setItem("driverPass",$("loginPass").value);}catch(e){}
+    driver=snap.data();show("ridesBox");
+    $("welcome").textContent="أهلاً كابتن "+driver.name+" 🚕";
+    onSnapshot(collection(db,"rides"),snap=>{
+      const box=$("rides"),mine=$("myRides");
+      box.innerHTML="";mine.innerHTML="";
+      let newCount=0,myCount=0;
+      let busy=false;snap.forEach(d=>{const r=d.data();if(r.driverPhone===driver.phone&&(r.status==="pendingCommission"||r.status==="accepted"))busy=true;});
+      snap.forEach(d=>{
+        const r=d.data();
+        const commission=Math.round((r.price||0)*COMMISSION);
+        if(r.status==="new"){
+          newCount++;
+          if(online&&!busy){
+            const div=document.createElement("div");
+            div.className="card";
+            div.innerHTML="🚕 طلب جديد<br>📍 من: <b>"+(r.fromPlace||"-")+"</b><br>🏁 إلى: <b>"+(r.toPlace||"-")+"</b><br>📏 "+(r.km||"?")+" كم | 💵 "+(r.price||"?")+" ليرة جديدة<br>عمولة الشركة 8%: <b>"+commission+" ليرة</b><br>💳 الدفع: "+(r.payMethod||"كاش")+"<br>🔒 رقم الزبون بيطلع بعد موافقة الإدارة";
+            const btn=document.createElement("button");
+            btn.textContent="قبول الطلب ودفع العمولة ✅";
+            btn.onclick=async()=>{
+              await updateDoc(doc(db,"rides",d.id),{status:"pendingCommission",driverName:driver.name,driverPhone:driver.phone,driverPlate:driver.plate||"",commission:commission});
+            };
+            div.appendChild(btn);box.appendChild(div);
+          }
+        }        if(r.driverPhone===driver.phone&&(r.status==="pendingCommission"||r.status==="accepted")){
+          myCount++;
+          const div=document.createElement("div");
+          div.className="card";
+          if(r.status==="pendingCommission"){
+            div.innerHTML="⏳ ناطر موافقة الإدارة<br>📍 من: "+(r.fromPlace||"-")+"<br>🏁 إلى: "+(r.toPlace||"-")+"<br>💵 سعر الطلب: "+r.price+" ليرة<br>حوّل عمولتك <b>"+r.commission+" ليرة</b> شام كاش، امسح الصورة:<img class='qr' src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="+COMPANY_SHAM_CASH+"'>بس توافق الإدارة بيطلعلك رقم الزبون هون";
+            const copy=document.createElement("button");
+            copy.textContent="نسخ حساب الشام كاش 📋";
+            copy.onclick=async()=>{try{await navigator.clipboard.writeText(COMPANY_SHAM_CASH);copy.textContent="✅ انسخ";}catch(e){prompt("انسخ الحساب:",COMPANY_SHAM_CASH);}};
+            div.appendChild(copy);
+            const cancel=document.createElement("button");cancel.className="red";cancel.textContent="إلغاء ورجوع الطلب ❌";cancel.onclick=()=>{if(confirm("تلغي ويرجع الطلب لباقي السائقين؟"))updateDoc(doc(db,"rides",d.id),{status:"new",driverName:"",driverPhone:"",driverPlate:"",commission:0});};div.appendChild(cancel);
+          }else{
+            div.innerHTML="✅ الإدارة وافقت، اتصل بالزبون<br><b>"+r.name+"</b><br>📞 <a href='tel:"+r.phone+"'>"+r.phone+"</a><br>📍 من: "+(r.fromPlace||"-")+"<br>🏁 إلى: "+(r.toPlace||"-")+"<br>📏 "+r.km+" كم | 💵 "+r.price+" ليرة جديدة<br>💳 الدفع: "+(r.payMethod||"كاش")+" <br><a target='_blank' href='https://www.google.com/maps/dir/?api=1&origin="+r.fromLat+","+r.fromLng+"&destination="+r.toLat+","+r.toLng+"'>🗺️ افتح الطريق</a>";
+           const arr=document.createElement("button");arr.textContent=r.arrived?"✅ وصلت، ناطر الزبون":"وصلت 📍";arr.disabled=!!r.arrived;arr.onclick=()=>updateDoc(doc(db,"rides",d.id),{arrived:true});div.appendChild(arr);
+            const done=document.createElement("button");done.textContent="تم المشوار ✅";
+            done.onclick=()=>updateDoc(doc(db,"rides",d.id),{status:"done"});
+            div.appendChild(done);
+          }
+          mine.appendChild(div);
+       } 
+      });
+      if(online&&lastNewCount>=0&&newCount>lastNewCount)beep();
+      lastNewCount=newCount;
+      if(!online)box.innerHTML="إنت غير متصل";
+        else if(busy)box.innerHTML="إنت مشغول بمشوار 🚕";
+      else if(!newCount)box.innerHTML="ما في طلبات جديدة";
+      if(!myCount)mine.innerHTML="ما عندك طلبات";
+    });
+  }catch(e){$("loginMsg").textContent="❌ صار غلط: "+e.message;}
+}
+$("login").onclick=doLogin;
+$("logout").onclick=()=>{try{localStorage.removeItem("driverPhone");localStorage.removeItem("driverPass");}catch(e){} show("home");};$("adminEnter").onclick=()=>{
+  if($("adminPass").value!==ADMIN_PASS){$("adminMsg").textContent="❌ كلمة السر غلط";return;}
+  show("adminBox");
+  onSnapshot(collection(db,"rides"),snap=>{
+    const box=$("adminRides");box.innerHTML="";let count=0;
+    snap.forEach(d=>{
+      const r=d.data();
+      if(!firstRides && seenRides[d.id]!==r.status){
+        if(r.status==="new")notifyAdmin("طلب جديد 🚕 من "+(r.fromPlace||"-")+" إلى "+(r.toPlace||"-")+" | "+r.price+" ليرة");
+        if(r.status==="pendingCommission")notifyAdmin("الكابتن "+r.driverName+" قبل طلب 💰 عمولتك "+r.commission+" ليرة، ناطر موافقتك");
+        if(r.status==="done")notifyAdmin("تم مشوار ✅ "+(r.fromPlace||"-")+" ← "+(r.toPlace||"-"));
+        if(r.status==="cancelled")notifyAdmin("انلغى طلب ❌ من "+(r.fromPlace||"-"));
+      }
+      seenRides[d.id]=r.status;
+      if(r.status!=="pendingCommission")return;
+      count++;
+      const div=document.createElement("div");
+      div.className="card";
+      div.innerHTML="🧑‍✈️ الكابتن: <b>"+r.driverName+"</b><br>📞 "+r.driverPhone+"<br>🚗 لوحة: "+(r.driverPlate||"-")+"<br>📍 من: "+(r.fromPlace||"-")+"<br>🏁 إلى: "+(r.toPlace||"-")+"<br>💵 سعر الطلب: "+r.price+" ليرة<br>💰 عمولتك 8%: <b>"+r.commission+" ليرة</b><br>🙋 الزبون: "+r.name+" | "+r.phone;
+      const b=document.createElement("button");
+      b.textContent="وصلتني العمولة، موافقة ✅";
+      b.onclick=()=>updateDoc(doc(db,"rides",d.id),{status:"accepted"});
+      div.appendChild(b);      const reject=document.createElement("button");
+      reject.className="red";reject.textContent="ما وصلتني، رفض ❌";
+      reject.onclick=()=>updateDoc(doc(db,"rides",d.id),{status:"new",driverName:"",driverPhone:"",driverPlate:"",commission:0});
+      div.appendChild(reject);
+      if(r.payMethod=="شام كاش")b.textContent="✅ وصلتني الأجرة وحوّلت للسائق";
+      box.appendChild(div);
+    });
+    if(!count)box.innerHTML="ما في عمولات ناطرة";
+    firstRides=false;
+  });
+  onSnapshot(collection(db,"drivers"),snap=>{
+    const box=$("adminDrivers");box.innerHTML=snap.empty?"ما في كباتن":"";
+    snap.forEach(d=>{
+      const r=d.data();
+      if(!firstDrivers && !seenDrivers[d.id])notifyAdmin("كابتن جديد سجّل 🧑‍✈️ "+r.name+" | "+r.phone);
+      seenDrivers[d.id]=true;
+      const div=document.createElement("div");
+      div.className="card";
+      div.innerHTML="<b>"+r.name+"</b> ("+(r.status==="approved"?"✅ مقبول":"⏳ ناطر موافقة")+")<br>📞 "+r.phone+"<br>🚗 لوحة: "+(r.plate||"-")+"<br>💳 شام كاش: "+(r.shamCash||"-");
+  if(r.idPhoto && r.status!=="approved"){const im=document.createElement("img");im.src=r.idPhoto;im.style.cssText="width:180px;border-radius:12px;display:block;margin:8px 0";div.appendChild(im);}    if(r.status!=="approved"){
+        const b=document.createElement("button");
+        b.textContent="موافقة ✅";const rb=document.createElement("button");rb.textContent="رفض ❌";rb.style.cssText="background:#c0392b;color:#fff;margin:4px";rb.onclick=()=>{if(confirm("رفض هذا السائق؟"))updateDoc(doc(db,"drivers",d.id),{status:"rejected"})};div.appendChild(rb);
+        b.onclick=()=>updateDoc(doc(db,"drivers",d.id),{status:"approved"});
+        div.appendChild(b);
+      }
+  const pb=document.createElement("button");pb.textContent="🔑 تغيير كلمة السر";pb.onclick=async()=>{const np=prompt("كلمة السر الجديدة لـ "+r.name);if(np)await updateDoc(doc(db,"drivers",d.id),{pass:np});};div.appendChild(pb);    box.appendChild(div);
+      box.appendChild(div);
+    });
+    firstDrivers=false;
+  });
+};
+
+try{
+  const savedPhone=localStorage.getItem("driverPhone");
+  const savedPass=localStorage.getItem("driverPass");
+  if(savedPhone&&savedPass){
+    $("loginPhone").value=savedPhone;
+    $("loginPass").value=savedPass;
+    show("loginBox");
+    doLogin();
+  }
+}catch(e){}
+</script><script>
+if ("serviceWorker" in navigator) {
+  navigator["serviceWorker"]["register"]("sw.js");
+}
+</script>
+</body>
+</html>
